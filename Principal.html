@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Simulador de Bilhares - Principal</title>
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1a1a2e;
+            color: #e94560;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: #fff;
+            margin: 0 0 5px 0;
+            font-size: 24px;
+        }
+
+        .subtitle {
+            color: #a2a8d3;
+            margin: 0;
+            font-size: 14px;
+        }
+
+        .main-container {
+            display: flex;
+            flex-direction: row;
+            gap: 20px;
+            width: 100%;
+            max-width: 1250px;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .canvas-container {
+            background: #16213e;
+            border-radius: 8px;
+            padding: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+
+        canvas {
+            background: #0a192f;
+            border-radius: 5px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+            display: block;
+        }
+
+        .panel {
+            background: #16213e;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 390px;
+            max-height: 92vh;
+            overflow-y: auto;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            color: #fff;
+        }
+
+        label {
+            font-size: 12px;
+            margin-bottom: 5px;
+            color: #a2a8d3;
+            font-weight: bold;
+        }
+
+        input[type="range"] {
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .coord-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        .coord-label {
+            color: #4ecca3;
+            font-weight: bold;
+            width: 28px;
+            font-size: 13px;
+        }
+
+        .coord-input {
+            flex: 1;
+            padding: 6px;
+            border-radius: 4px;
+            border: 1px solid #4ecca3;
+            background: #0f3460;
+            color: #fff;
+            font-size: 12px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .coord-input:focus {
+            outline: none;
+            border-color: #ff6b6b;
+        }
+
+        .vertex-list {
+            max-height: 260px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .btn {
+            background-color: #e94560;
+            color: #fff;
+            border: none;
+            padding: 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-size: 13px;
+            transition: background 0.2s;
+            margin-top: 4px;
+            text-decoration: none;
+            text-align: center;
+            display: inline-block;
+        }
+
+        .btn:hover {
+            background-color: #ff6b6b;
+        }
+
+        .btn-secondary {
+            background-color: #4ecca3;
+            color: #102030;
+        }
+
+        .btn-secondary:hover {
+            background-color: #72e3bf;
+        }
+
+        .btn-tertiary {
+            background-color: #3b82f6;
+            color: #fff;
+        }
+
+        .btn-tertiary:hover {
+            background-color: #60a5fa;
+        }
+
+        .hint {
+            font-size: 11px;
+            color: #b8c1ec;
+            line-height: 1.4;
+        }
+
+        .counter-box, .mode-box {
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #4ecca3;
+            background: #0f3460;
+            color: #fff;
+            font-size: 16px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .disabled-group {
+            opacity: 0.45;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Simulador de Bilhares</h1>
+        <p class="subtitle">Bilhares poligonais e circular, com acesso ao bilhar do estádio</p>
+    </div>
+
+    <div class="main-container">
+        <div class="canvas-container">
+            <canvas id="simCanvas" width="720" height="560"></canvas>
+        </div>
+
+        <div class="panel">
+            <a href="Estádio.html" class="btn btn-tertiary">Ir para o Bilhar do Estádio</a>
+
+            <div class="control-group">
+                <label>Modo atual:</label>
+                <div id="modeDisplay" class="mode-box">Poligonal</div>
+            </div>
+
+            <button id="polygonModeBtn" class="btn btn-tertiary">Modo Poligonal</button>
+            <button id="circleModeBtn" class="btn btn-secondary">Bilhar Circular (R = 1)</button>
+
+            <div id="polygonControls">
+                <div class="control-group">
+                    <label for="vertexSlider">Número de vértices: <span id="vertexValue">3</span></label>
+                    <input type="range" id="vertexSlider" min="3" max="12" value="3" step="1">
+                </div>
+
+                <button id="regularBtn" class="btn btn-secondary">Gerar Polígono Regular</button>
+
+                <div class="control-group">
+                    <label>Coordenadas dos vértices (X, Y):</label>
+                    <div id="vertexInputs" class="vertex-list"></div>
+                    <div class="hint">
+                        Mantenha os pontos em ordem ao redor do polígono.
+                        Esta versão foi pensada para polígonos convexos.
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label for="particleSlider">Número de bolinhas: <span id="particleValue">1</span></label>
+                <input type="range" id="particleSlider" min="1" max="500" value="1" step="1">
+            </div>
+
+            <div class="control-group">
+                <label for="speedSlider">Velocidade: <span id="speedValue">5</span></label>
+                <input type="range" id="speedSlider" min="1" max="30" value="5">
+            </div>
+
+            <div class="control-group">
+                <label for="sizeSlider">Escala visual (zoom): <span id="sizeValue">80</span>%</label>
+                <input type="range" id="sizeSlider" min="10" max="150" value="80">
+            </div>
+
+            <div class="control-group">
+                <label>Colisões na parede:</label>
+                <div id="collisionCount" class="counter-box">0</div>
+            </div>
+
+            <div class="hint">
+                Todas as partículas começam com direções quase iguais e com pequenas diferenças de posição.
+            </div>
+
+            <button id="resetBtn" class="btn">Aplicar e Resetar</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const vertexSlider = document.getElementById('vertexSlider');
+        const vertexValue = document.getElementById('vertexValue');
+        const vertexInputsContainer = document.getElementById('vertexInputs');
+        const regularBtn = document.getElementById('regularBtn');
+
+        const polygonModeBtn = document.getElementById('polygonModeBtn');
+        const circleModeBtn = document.getElementById('circleModeBtn');
+        const modeDisplay = document.getElementById('modeDisplay');
+        const polygonControls = document.getElementById('polygonControls');
+
+        const speedSlider = document.getElementById('speedSlider');
+        const sizeSlider = document.getElementById('sizeSlider');
+        const particleSlider = document.getElementById('particleSlider');
+        const resetBtn = document.getElementById('resetBtn');
+
+        const speedValue = document.getElementById('speedValue');
+        const sizeValue = document.getElementById('sizeValue');
+        const particleValue = document.getElementById('particleValue');
+        const collisionCount = document.getElementById('collisionCount');
+
+        const S_MAX = 400;
+        const POSITION_JITTER = 6.0;
+        const ANGLE_JITTER = 0.015;
+
+        let clearCanvasNextFrame = true;
+        const particles = [];
+
+        let activeVertices = [];
+        let activeNormals = [];
+
+        let collisionCounter = 0;
+        let isCircleMode = false;
+        let circleRadius = 0;
+        let circleCenter = { x: canvas.width / 2, y: canvas.height / 2 };
+
+        function updateCollisionDisplay() {
+            collisionCount.textContent = collisionCounter;
+        }
+
+        function updateModeDisplay() {
+            modeDisplay.textContent = isCircleMode ? 'Circular (R = 1)' : 'Poligonal';
+            polygonControls.classList.toggle('disabled-group', isCircleMode);
+        }
+
+        function vertexLabel(i) {
+            const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            if (i < letters.length) return letters[i];
+            return `V${i + 1}`;
+        }
+
+        function generateRegularPolygonCoords(n, radius = 1) {
+            const pts = [];
+            for (let i = 0; i < n; i++) {
+                const theta = Math.PI / 2 - (2 * Math.PI * i) / n;
+                pts.push({
+                    x: +(radius * Math.cos(theta)).toFixed(3),
+                    y: +(radius * Math.sin(theta)).toFixed(3)
+                });
+            }
+            return pts;
+        }
+
+        function buildVertexInputs(n, coords = null) {
+            vertexInputsContainer.innerHTML = '';
+            const pts = coords || generateRegularPolygonCoords(n);
+
+            for (let i = 0; i < n; i++) {
+                const row = document.createElement('div');
+                row.className = 'coord-row';
+
+                row.innerHTML = `
+                    <span class="coord-label">${vertexLabel(i)}</span>
+                    <input type="number" id="vx_${i}" value="${pts[i].x}" step="0.1" class="coord-input" placeholder="X">
+                    <input type="number" id="vy_${i}" value="${pts[i].y}" step="0.1" class="coord-input" placeholder="Y">
+                `;
+
+                vertexInputsContainer.appendChild(row);
+            }
+        }
+
+        function getRawVerticesFromInputs() {
+            const n = parseInt(vertexSlider.value);
+            const rawPts = [];
+
+            for (let i = 0; i < n; i++) {
+                const x = parseFloat(document.getElementById(`vx_${i}`).value) || 0;
+                const y = parseFloat(document.getElementById(`vy_${i}`).value) || 0;
+                rawPts.push({ x, y });
+            }
+
+            return rawPts;
+        }
+
+        function polygonSignedArea(pts) {
+            let area = 0;
+            for (let i = 0; i < pts.length; i++) {
+                const p1 = pts[i];
+                const p2 = pts[(i + 1) % pts.length];
+                area += p1.x * p2.y - p2.x * p1.y;
+            }
+            return area / 2;
+        }
+
+        function getPolygonVertices(scalePercent) {
+            let rawPts = getRawVerticesFromInputs();
+
+            if (polygonSignedArea(rawPts) < 0) {
+                rawPts.reverse();
+                buildVertexInputs(rawPts.length, rawPts);
+            }
+
+            const S = S_MAX * (scalePercent / 100);
+            let scaledPts = rawPts.map(p => ({ x: p.x * S, y: -p.y * S }));
+
+            const minX = Math.min(...scaledPts.map(p => p.x));
+            const maxX = Math.max(...scaledPts.map(p => p.x));
+            const minY = Math.min(...scaledPts.map(p => p.y));
+            const maxY = Math.max(...scaledPts.map(p => p.y));
+
+            const boxCenterX = (minX + maxX) / 2;
+            const boxCenterY = (minY + maxY) / 2;
+
+            const offsetX = canvas.width / 2 - boxCenterX;
+            const offsetY = canvas.height / 2 - boxCenterY;
+
+            return scaledPts.map(p => ({ x: p.x + offsetX, y: p.y + offsetY }));
+        }
+
+        function getPolygonCentroid(vertices) {
+            let cx = 0, cy = 0;
+            for (const p of vertices) {
+                cx += p.x;
+                cy += p.y;
+            }
+            return { x: cx / vertices.length, y: cy / vertices.length };
+        }
+
+        function getPolygonNormals(vertices) {
+            const centroid = getPolygonCentroid(vertices);
+            const normals = [];
+
+            for (let i = 0; i < vertices.length; i++) {
+                let p1 = vertices[i];
+                let p2 = vertices[(i + 1) % vertices.length];
+
+                const dx = p2.x - p1.x;
+                const dy = p2.y - p1.y;
+                const len = Math.hypot(dx, dy);
+
+                let nx = -dy / len;
+                let ny = dx / len;
+
+                const midX = (p1.x + p2.x) / 2;
+                const midY = (p1.y + p2.y) / 2;
+
+                const dirX = midX - centroid.x;
+                const dirY = midY - centroid.y;
+
+                if (nx * dirX + ny * dirY < 0) {
+                    nx = -nx;
+                    ny = -ny;
+                }
+
+                normals.push({ x: nx, y: ny });
+            }
+
+            return normals;
+        }
+
+        function triangleArea(a, b, c) {
+            return Math.abs(
+                (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y)) / 2
+            );
+        }
+
+        function randomPointInTriangle(a, b, c) {
+            let r1 = Math.random();
+            let r2 = Math.random();
+
+            if (r1 + r2 > 1) {
+                r1 = 1 - r1;
+                r2 = 1 - r2;
+            }
+
+            return {
+                x: a.x + r1 * (b.x - a.x) + r2 * (c.x - a.x),
+                y: a.y + r1 * (b.y - a.y) + r2 * (c.y - a.y)
+            };
+        }
+
+        function randomPointInConvexPolygon(vertices) {
+            const centroid = getPolygonCentroid(vertices);
+            const triangles = [];
+            let totalArea = 0;
+
+            for (let i = 0; i < vertices.length; i++) {
+                const a = centroid;
+                const b = vertices[i];
+                const c = vertices[(i + 1) % vertices.length];
+                const area = triangleArea(a, b, c);
+
+                triangles.push({ a, b, c, area });
+                totalArea += area;
+            }
+
+            let pick = Math.random() * totalArea;
+            for (const tri of triangles) {
+                pick -= tri.area;
+                if (pick <= 0) {
+                    return randomPointInTriangle(tri.a, tri.b, tri.c);
+                }
+            }
+
+            const last = triangles[triangles.length - 1];
+            return randomPointInTriangle(last.a, last.b, last.c);
+        }
+
+        function randomPointInCircle(center, radius) {
+            const angle = Math.random() * 2 * Math.PI;
+            const r = Math.sqrt(Math.random()) * radius;
+            return {
+                x: center.x + r * Math.cos(angle),
+                y: center.y + r * Math.sin(angle)
+            };
+        }
+
+        function makeColor(index, total) {
+            const hue = (360 * index / Math.max(total, 1)) % 360;
+            return `hsl(${hue}, 100%, 70%)`;
+        }
+
+        function createBaseDirection() {
+            const angle = Math.random() * 2 * Math.PI;
+            return { angle, vx: Math.cos(angle), vy: Math.sin(angle) };
+        }
+
+        function rotateVector(vx, vy, delta) {
+            const c = Math.cos(delta);
+            const s = Math.sin(delta);
+            return {
+                vx: vx * c - vy * s,
+                vy: vx * s + vy * c
+            };
+        }
+
+        function createNearbyPolygonPoint(basePoint, centroid, index, total, vertices) {
+            if (total === 1) return { x: basePoint.x, y: basePoint.y };
+
+            const perpX = -(basePoint.y - centroid.y);
+            const perpY =  (basePoint.x - centroid.x);
+            const norm = Math.hypot(perpX, perpY) || 1;
+
+            const unitX = perpX / norm;
+            const unitY = perpY / norm;
+
+            const centerIndex = (total - 1) / 2;
+            const signedOffset = (index - centerIndex) * (POSITION_JITTER / Math.max(total - 1, 1));
+
+            let x = basePoint.x + signedOffset * unitX;
+            let y = basePoint.y + signedOffset * unitY;
+
+            const safePoint = {
+                x: 0.96 * x + 0.04 * centroid.x,
+                y: 0.96 * y + 0.04 * centroid.y
+            };
+
+            return safePoint;
+        }
+
+        function createNearbyCirclePoint(basePoint, center, index, total) {
+            if (total === 1) return { x: basePoint.x, y: basePoint.y };
+
+            const dx = basePoint.x - center.x;
+            const dy = basePoint.y - center.y;
+
+            const perpX = -dy;
+            const perpY = dx;
+            const norm = Math.hypot(perpX, perpY) || 1;
+
+            const unitX = perpX / norm;
+            const unitY = perpY / norm;
+
+            const centerIndex = (total - 1) / 2;
+            const signedOffset = (index - centerIndex) * (POSITION_JITTER / Math.max(total - 1, 1));
+
+            return {
+                x: basePoint.x + signedOffset * unitX,
+                y: basePoint.y + signedOffset * unitY
+            };
+        }
+
+        class Particle {
+            constructor(config) {
+                this.r = 1.5;
+                this.x = config.x;
+                this.y = config.y;
+                this.lastX = this.x;
+                this.lastY = this.y;
+                this.vx = config.vx;
+                this.vy = config.vy;
+                this.color = config.color;
+            }
+
+            updatePolygon(vertices, normals, speedMultiplier) {
+                this.lastX = this.x;
+                this.lastY = this.y;
+
+                this.x += this.vx * speedMultiplier;
+                this.y += this.vy * speedMultiplier;
+
+                for (let i = 0; i < vertices.length; i++) {
+                    const A = vertices[i];
+                    const N = normals[i];
+
+                    const dx = this.x - A.x;
+                    const dy = this.y - A.y;
+                    const dist = dx * N.x + dy * N.y;
+
+                    if (dist > -this.r) {
+                        this.x -= (dist + this.r) * N.x;
+                        this.y -= (dist + this.r) * N.y;
+
+                        const vDot = this.vx * N.x + this.vy * N.y;
+                        if (vDot > 0) {
+                            this.vx -= 2 * vDot * N.x;
+                            this.vy -= 2 * vDot * N.y;
+                            collisionCounter++;
+                            updateCollisionDisplay();
+                        }
+                    }
+                }
+            }
+
+            updateCircle(center, radius, speedMultiplier) {
+                this.lastX = this.x;
+                this.lastY = this.y;
+
+                this.x += this.vx * speedMultiplier;
+                this.y += this.vy * speedMultiplier;
+
+                const dx = this.x - center.x;
+                const dy = this.y - center.y;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist > radius - this.r) {
+                    const nx = dx / dist;
+                    const ny = dy / dist;
+
+                    this.x = center.x + (radius - this.r) * nx;
+                    this.y = center.y + (radius - this.r) * ny;
+
+                    const vDot = this.vx * nx + this.vy * ny;
+                    if (vDot > 0) {
+                        this.vx -= 2 * vDot * nx;
+                        this.vy -= 2 * vDot * ny;
+                        collisionCounter++;
+                        updateCollisionDisplay();
+                    }
+                }
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.moveTo(this.lastX, this.lastY);
+                ctx.lineTo(this.x, this.y);
+                ctx.strokeStyle = this.color;
+                ctx.lineWidth = 1.4;
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+            }
+        }
+
+        function drawPolygon(vertices) {
+            if (!vertices.length) return;
+
+            ctx.beginPath();
+            ctx.moveTo(vertices[0].x, vertices[0].y);
+            for (let i = 1; i < vertices.length; i++) {
+                ctx.lineTo(vertices[i].x, vertices[i].y);
+            }
+            ctx.closePath();
+
+            ctx.fillStyle = '#16213e';
+            ctx.fill();
+
+            ctx.strokeStyle = '#e94560';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+        }
+
+        function drawCircle(center, radius) {
+            ctx.beginPath();
+            ctx.arc(center.x, center.y, radius, 0, 2 * Math.PI);
+            ctx.fillStyle = '#16213e';
+            ctx.fill();
+
+            ctx.strokeStyle = '#e94560';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+        }
+
+        function initPolygonParticles() {
+            particles.length = 0;
+            collisionCounter = 0;
+            updateCollisionDisplay();
+
+            const numParticles = parseInt(particleSlider.value);
+            particleValue.textContent = numParticles;
+
+            activeVertices = getPolygonVertices(parseInt(sizeSlider.value));
+            activeNormals = getPolygonNormals(activeVertices);
+
+            const centroid = getPolygonCentroid(activeVertices);
+            const basePoint = randomPointInConvexPolygon(activeVertices);
+            const baseDir = createBaseDirection();
+
+            for (let i = 0; i < numParticles; i++) {
+                const pos = createNearbyPolygonPoint(basePoint, centroid, i, numParticles, activeVertices);
+                const deltaAngle = (i - (numParticles - 1) / 2) * ANGLE_JITTER;
+                const vel = rotateVector(baseDir.vx, baseDir.vy, deltaAngle);
+
+                particles.push(new Particle({
+                    x: pos.x,
+                    y: pos.y,
+                    vx: vel.vx,
+                    vy: vel.vy,
+                    color: makeColor(i, numParticles)
+                }));
+            }
+
+            clearCanvasNextFrame = true;
+        }
+
+        function initCircleParticles() {
+            particles.length = 0;
+            collisionCounter = 0;
+            updateCollisionDisplay();
+
+            const numParticles = parseInt(particleSlider.value);
+            particleValue.textContent = numParticles;
+
+            const scalePercent = parseInt(sizeSlider.value);
+            circleRadius = S_MAX * (scalePercent / 100);
+            circleCenter = { x: canvas.width / 2, y: canvas.height / 2 };
+
+            const basePoint = randomPointInCircle(circleCenter, circleRadius * 0.55);
+            const baseDir = createBaseDirection();
+
+            for (let i = 0; i < numParticles; i++) {
+                const pos = createNearbyCirclePoint(basePoint, circleCenter, i, numParticles);
+                const deltaAngle = (i - (numParticles - 1) / 2) * ANGLE_JITTER;
+                const vel = rotateVector(baseDir.vx, baseDir.vy, deltaAngle);
+
+                particles.push(new Particle({
+                    x: pos.x,
+                    y: pos.y,
+                    vx: vel.vx,
+                    vy: vel.vy,
+                    color: makeColor(i, numParticles)
+                }));
+            }
+
+            clearCanvasNextFrame = true;
+        }
+
+        function initParticles() {
+            if (isCircleMode) {
+                initCircleParticles();
+            } else {
+                initPolygonParticles();
+            }
+        }
+
+        vertexSlider.addEventListener('input', () => {
+            const n = parseInt(vertexSlider.value);
+            vertexValue.textContent = n;
+            buildVertexInputs(n);
+            if (!isCircleMode) initParticles();
+        });
+
+        regularBtn.addEventListener('click', () => {
+            const n = parseInt(vertexSlider.value);
+            buildVertexInputs(n, generateRegularPolygonCoords(n));
+            if (!isCircleMode) initParticles();
+        });
+
+        polygonModeBtn.addEventListener('click', () => {
+            isCircleMode = false;
+            updateModeDisplay();
+            initParticles();
+        });
+
+        circleModeBtn.addEventListener('click', () => {
+            isCircleMode = true;
+            updateModeDisplay();
+            initParticles();
+        });
+
+        speedSlider.addEventListener('input', () => {
+            speedValue.textContent = speedSlider.value;
+        });
+
+        sizeSlider.addEventListener('input', () => {
+            sizeValue.textContent = sizeSlider.value;
+            initParticles();
+        });
+
+        particleSlider.addEventListener('input', () => {
+            initParticles();
+        });
+
+        resetBtn.addEventListener('click', () => {
+            initParticles();
+        });
+
+        function animate() {
+            if (clearCanvasNextFrame) {
+                ctx.fillStyle = '#0a192f';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                if (isCircleMode) {
+                    drawCircle(circleCenter, circleRadius);
+                } else {
+                    drawPolygon(activeVertices);
+                }
+
+                clearCanvasNextFrame = false;
+            }
+
+            const currentSpeed = parseFloat(speedSlider.value);
+
+            particles.forEach(p => {
+                if (isCircleMode) {
+                    p.updateCircle(circleCenter, circleRadius, currentSpeed);
+                } else {
+                    p.updatePolygon(activeVertices, activeNormals, currentSpeed);
+                }
+                p.draw();
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        buildVertexInputs(3, [
+            { x: 0.0, y: 0.0 },
+            { x: 1.0, y: 0.0 },
+            { x: 0.4, y: 0.7 }
+        ]);
+
+        vertexValue.textContent = vertexSlider.value;
+        speedValue.textContent = speedSlider.value;
+        sizeValue.textContent = sizeSlider.value;
+        updateCollisionDisplay();
+        updateModeDisplay();
+
+        initParticles();
+        animate();
+    </script>
+</body>
+</html>
