@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bilhar do Estádio</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #1a1a2e;
+      color: #e94560;
+      margin: 0;
+      padding: 20px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      color: #fff;
+      margin: 0 0 5px 0;
+      font-size: 24px;
+    }
+
+    .subtitle {
+      color: #a2a8d3;
+      margin: 0;
+      font-size: 14px;
+    }
+
+    .main-container {
+      display: flex;
+      flex-direction: row;
+      gap: 20px;
+      width: 100%;
+      max-width: 1200px;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .canvas-container {
+      background: #16213e;
+      border-radius: 8px;
+      padding: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    }
+
+    canvas {
+      background: #0a192f;
+      border-radius: 5px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.5);
+      display: block;
+    }
+
+    .panel {
+      background: #16213e;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      width: 340px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      color: #fff;
+    }
+
+    label {
+      font-size: 12px;
+      margin-bottom: 5px;
+      color: #a2a8d3;
+      font-weight: bold;
+    }
+
+    input[type="range"] {
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .info-box,
+    .counter-box {
+      padding: 10px;
+      border-radius: 4px;
+      border: 1px solid #4ecca3;
+      background: #0f3460;
+      color: #fff;
+      font-size: 14px;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: #b8c1ec;
+      line-height: 1.45;
+    }
+
+    .btn {
+      background-color: #e94560;
+      color: #fff;
+      border: none;
+      padding: 12px;
+      border-radius: 4px;
+      font-weight: bold;
+      cursor: pointer;
+      text-transform: uppercase;
+      font-size: 13px;
+      transition: background 0.2s;
+      margin-top: 4px;
+    }
+
+    .btn:hover {
+      background-color: #ff6b6b;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Simulador de Bilhar do Estádio</h1>
+    <p class="subtitle">Duas semi-circunferências de raio 1 conectadas por trechos retos</p>
+  </div>
+
+  <div class="main-container">
+    <div class="canvas-container">
+      <canvas id="simCanvas" width="760" height="540"></canvas>
+    </div>
+
+    <div class="panel">
+      <div class="control-group">
+        <label>Geometria do estádio</label>
+        <div class="info-box">Raio R = 1 &nbsp;&nbsp;|&nbsp;&nbsp; a = 1</div>
+      </div>
+
+      <div class="control-group">
+        <label for="particleSlider">Número de bolinhas: <span id="particleValue">1</span></label>
+        <input type="range" id="particleSlider" min="1" max="500" value="1" step="1">
+      </div>
+
+      <div class="control-group">
+        <label for="speedSlider">Velocidade: <span id="speedValue">5</span></label>
+        <input type="range" id="speedSlider" min="1" max="30" value="5">
+      </div>
+
+      <div class="control-group">
+        <label for="sizeSlider">Escala visual (zoom): <span id="sizeValue">80</span>%</label>
+        <input type="range" id="sizeSlider" min="20" max="180" value="80">
+      </div>
+
+      <div class="control-group">
+        <label>Colisões na parede:</label>
+        <div id="collisionCount" class="counter-box">0</div>
+      </div>
+
+      <div class="hint">
+        As partículas começam com condições iniciais próximas:
+        posições muito próximas entre si e direções quase paralelas.
+      </div>
+
+      <button id="resetBtn" class="btn">Aplicar e Resetar</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const particleSlider = document.getElementById('particleSlider');
+    const speedSlider = document.getElementById('speedSlider');
+    const sizeSlider = document.getElementById('sizeSlider');
+    const resetBtn = document.getElementById('resetBtn');
+
+    const particleValue = document.getElementById('particleValue');
+    const speedValue = document.getElementById('speedValue');
+    const sizeValue = document.getElementById('sizeValue');
+    const collisionCount = document.getElementById('collisionCount');
+
+    // Geometria do estádio
+    const R = 1;
+    const a = 1;
+    const BASE_SCALE = 160;
+
+    // Parâmetros das condições iniciais próximas
+    const POSITION_JITTER = 0.08;
+    const ANGLE_JITTER = 0.015;
+
+    let particles = [];
+    let collisionCounter = 0;
+    let clearCanvasNextFrame = true;
+
+    let sim = {
+      scale: BASE_SCALE * 0.8,
+      cx: canvas.width / 2,
+      cy: canvas.height / 2
+    };
+
+    function updateLabels() {
+      particleValue.textContent = particleSlider.value;
+      speedValue.textContent = speedSlider.value;
+      sizeValue.textContent = sizeSlider.value;
+      collisionCount.textContent = collisionCounter;
+    }
+
+    function mathToCanvasX(x) {
+      return sim.cx + x * sim.scale;
+    }
+
+    function mathToCanvasY(y) {
+      return sim.cy - y * sim.scale;
+    }
+
+    function isInsideStadium(x, y, margin = 0) {
+      const effectiveR = R - margin;
+      if (effectiveR <= 0) return false;
+
+      // Parte retangular
+      if (x >= -a && x <= a && y >= -effectiveR && y <= effectiveR) {
+        return true;
+      }
+
+      // Tampa esquerda
+      const dxL = x + a;
+      const dyL = y;
+      if (dxL * dxL + dyL * dyL <= effectiveR * effectiveR && x < -a) {
+        return true;
+      }
+
+      // Tampa direita
+      const dxR = x - a;
+      const dyR = y;
+      if (dxR * dxR + dyR * dyR <= effectiveR * effectiveR && x > a) {
+        return true;
+      }
+
+      return false;
+    }
+
+    function randomPointInStadium(margin = 0.03) {
+      const minX = -(a + R - margin);
+      const maxX = +(a + R - margin);
+      const minY = -(R - margin);
+      const maxY = +(R - margin);
+
+      while (true) {
+        const x = minX + Math.random() * (maxX - minX);
+        const y = minY + Math.random() * (maxY - minY);
+
+        if (isInsideStadium(x, y, margin)) {
+          return { x, y };
+        }
+      }
+    }
+
+    function makeColor(index, total) {
+      const hue = (360 * index / Math.max(total, 1)) % 360;
+      return `hsl(${hue}, 100%, 70%)`;
+    }
+
+    function createBaseDirection() {
+      const angle = Math.random() * 2 * Math.PI;
+      return {
+        angle,
+        vx: Math.cos(angle),
+        vy: Math.sin(angle)
+      };
+    }
+
+    function rotateVector(vx, vy, delta) {
+      const c = Math.cos(delta);
+      const s = Math.sin(delta);
+      return {
+        vx: vx * c - vy * s,
+        vy: vx * s + vy * c
+      };
+    }
+
+    function createNearbyStadiumPoint(basePoint, index, total) {
+      if (total === 1) {
+        return { x: basePoint.x, y: basePoint.y };
+      }
+
+      // deslocamento pequeno perpendicular, para separar trajetórias
+      const perpX = 0;
+      const perpY = 1;
+
+      const centerIndex = (total - 1) / 2;
+      const signedOffset =
+        (index - centerIndex) * (POSITION_JITTER / Math.max(total - 1, 1));
+
+      return {
+        x: basePoint.x + signedOffset * perpX,
+        y: basePoint.y + signedOffset * perpY
+      };
+    }
+
+    function projectBackInsideStadium(p) {
+      const x = p.x;
+      const y = p.y;
+      const r = p.rMath;
+
+      // Retas horizontais centrais
+      if (x >= -a && x <= a) {
+        if (y > R - r) {
+          p.y = R - r;
+          return { nx: 0, ny: 1 };
+        }
+        if (y < -R + r) {
+          p.y = -R + r;
+          return { nx: 0, ny: -1 };
+        }
+      }
+
+      // Tampa direita
+      if (x > a) {
+        let dx = x - a;
+        let dy = y;
+        let dist = Math.hypot(dx, dy);
+
+        if (dist === 0) {
+          dx = 1;
+          dy = 0;
+          dist = 1;
+        }
+
+        const allowed = R - r;
+        if (dist > allowed) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          p.x = a + allowed * nx;
+          p.y = allowed * ny;
+          return { nx, ny };
+        }
+      }
+
+      // Tampa esquerda
+      if (x < -a) {
+        let dx = x + a;
+        let dy = y;
+        let dist = Math.hypot(dx, dy);
+
+        if (dist === 0) {
+          dx = -1;
+          dy = 0;
+          dist = 1;
+        }
+
+        const allowed = R - r;
+        if (dist > allowed) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          p.x = -a + allowed * nx;
+          p.y = allowed * ny;
+          return { nx, ny };
+        }
+      }
+
+      // Correções extras perto das junções
+      if (x > a && Math.abs(y) <= R) {
+        let dx = x - a;
+        let dy = y;
+        let dist = Math.hypot(dx, dy);
+        const allowed = R - r;
+        if (dist > allowed) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          p.x = a + allowed * nx;
+          p.y = allowed * ny;
+          return { nx, ny };
+        }
+      }
+
+      if (x < -a && Math.abs(y) <= R) {
+        let dx = x + a;
+        let dy = y;
+        let dist = Math.hypot(dx, dy);
+        const allowed = R - r;
+        if (dist > allowed) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          p.x = -a + allowed * nx;
+          p.y = allowed * ny;
+          return { nx, ny };
+        }
+      }
+
+      return null;
+    }
+
+    class Particle {
+      constructor(config) {
+        this.x = config.x;
+        this.y = config.y;
+        this.lastX = this.x;
+        this.lastY = this.y;
+
+        this.vx = config.vx;
+        this.vy = config.vy;
+
+        this.rPix = 2;
+        this.rMath = this.rPix / sim.scale;
+
+        this.color = config.color;
+      }
+
+      update(speedMultiplier) {
+        this.rMath = this.rPix / sim.scale;
+
+        this.lastX = this.x;
+        this.lastY = this.y;
+
+        this.x += this.vx * speedMultiplier / sim.scale;
+        this.y += this.vy * speedMultiplier / sim.scale;
+
+        if (!isInsideStadium(this.x, this.y, this.rMath)) {
+          const normal = projectBackInsideStadium(this);
+
+          if (normal) {
+            const vDot = this.vx * normal.nx + this.vy * normal.ny;
+
+            if (vDot > 0) {
+              this.vx -= 2 * vDot * normal.nx;
+              this.vy -= 2 * vDot * normal.ny;
+              collisionCounter++;
+              collisionCount.textContent = collisionCounter;
+            }
+          }
+        }
+      }
+
+      draw() {
+        const X1 = mathToCanvasX(this.lastX);
+        const Y1 = mathToCanvasY(this.lastY);
+        const X2 = mathToCanvasX(this.x);
+        const Y2 = mathToCanvasY(this.y);
+
+        ctx.beginPath();
+        ctx.moveTo(X1, Y1);
+        ctx.lineTo(X2, Y2);
+        ctx.strokeStyle = this.color;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(X2, Y2, this.rPix, 0, 2 * Math.PI);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+      }
+    }
+
+    function drawStadium() {
+      const leftCenterX = mathToCanvasX(-a);
+      const rightCenterX = mathToCanvasX(a);
+      const centerY = mathToCanvasY(0);
+      const radiusPix = R * sim.scale;
+
+      const topY = mathToCanvasY(R);
+      const bottomY = mathToCanvasY(-R);
+
+      ctx.beginPath();
+      ctx.moveTo(leftCenterX, topY);
+      ctx.lineTo(rightCenterX, topY);
+      ctx.arc(rightCenterX, centerY, radiusPix, -Math.PI / 2, Math.PI / 2, false);
+      ctx.lineTo(leftCenterX, bottomY);
+      ctx.arc(leftCenterX, centerY, radiusPix, Math.PI / 2, -Math.PI / 2, false);
+      ctx.closePath();
+
+      ctx.fillStyle = '#16213e';
+      ctx.fill();
+
+      ctx.strokeStyle = '#00aa22';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+
+    function initParticles() {
+      particles = [];
+      collisionCounter = 0;
+
+      sim.scale = BASE_SCALE * (parseInt(sizeSlider.value) / 100);
+      sim.cx = canvas.width / 2;
+      sim.cy = canvas.height / 2;
+
+      const n = parseInt(particleSlider.value);
+
+      const basePoint = randomPointInStadium(0.15);
+      const baseDir = createBaseDirection();
+
+      for (let i = 0; i < n; i++) {
+        const pos = createNearbyStadiumPoint(basePoint, i, n);
+        const deltaAngle = (i - (n - 1) / 2) * ANGLE_JITTER;
+        const vel = rotateVector(baseDir.vx, baseDir.vy, deltaAngle);
+
+        particles.push(new Particle({
+          x: pos.x,
+          y: pos.y,
+          vx: vel.vx,
+          vy: vel.vy,
+          color: makeColor(i, n)
+        }));
+      }
+
+      clearCanvasNextFrame = true;
+      updateLabels();
+    }
+
+    particleSlider.addEventListener('input', () => {
+      initParticles();
+    });
+
+    speedSlider.addEventListener('input', () => {
+      updateLabels();
+    });
+
+    sizeSlider.addEventListener('input', () => {
+      initParticles();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      initParticles();
+    });
+
+    function animate() {
+      if (clearCanvasNextFrame) {
+        ctx.fillStyle = '#0a192f';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        drawStadium();
+        clearCanvasNextFrame = false;
+      }
+
+      const currentSpeed = parseFloat(speedSlider.value);
+
+      for (const p of particles) {
+        p.update(currentSpeed);
+        p.draw();
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    updateLabels();
+    initParticles();
+    animate();
+  </script>
+</body>
+</html>
